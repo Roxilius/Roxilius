@@ -1,0 +1,45 @@
+name: Contributions SVG
+
+on:
+  schedule:
+    - cron: "5 17 * * *" # setiap hari jam 00:05 WIB
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/contributions/**"
+      - ".github/workflows/contributions.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contributions-svg
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate SVG
+        run: node scripts/contributions/generate.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          USERNAME: ${{ github.repository_owner }}
+
+      - name: Commit & Push
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add assets/contributions-dark.svg assets/contributions-light.svg
+          if git commit -m "chore: update contributions svg"; then
+            git pull --rebase
+            git push
+          fi
